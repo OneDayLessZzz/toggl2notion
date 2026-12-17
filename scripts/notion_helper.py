@@ -40,6 +40,7 @@ class NotionHelper:
     def __init__(self):
         self.client = Client(auth=os.getenv("NOTION_TOKEN"), log_level=logging.ERROR)
         self.__cache = {}
+        self.heatmap_block_id = None
         self.page_id = self.extract_page_id(os.getenv("NOTION_PAGE"))
         self.search_database(self.page_id)
         for key in self.database_name_dict.keys():
@@ -77,7 +78,9 @@ class NotionHelper:
 
     def write_database_id(self, database_id):
         env_file = os.getenv('GITHUB_ENV')
-        # 将值写入环境文件
+        if not env_file:
+            return
+        print(f'::add-mask::{database_id}')
         with open(env_file, "a") as file:
             file.write(f"DATABASE_ID={database_id}\n")
     def extract_page_id(self, notion_url):
@@ -195,7 +198,10 @@ class NotionHelper:
             page_id=page_id, properties=properties
         )
 
-    @retry(stop_max_attempt_number=3, wait_fixed=5000)
+    # A lost response can mean the page already exists. Only retry explicit
+    # rate limit rejections. The next run checks Toggl IDs before writing.
+    @retry(stop_max_attempt_number=3, wait_fixed=5000,
+           retry_on_exception=lambda error: getattr(error, "status", None) == 429)
     def create_page(self, parent, properties, icon):
         return self.client.pages.create(parent=parent, properties=properties, icon=icon)
 
