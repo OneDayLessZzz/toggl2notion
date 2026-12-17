@@ -117,6 +117,13 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.sync(), 1)
         self.assertEqual(list(self.saved), [1, 2, 3])
 
+    def test_unconfirmed_creates_fail_without_second_post(self):
+        self.notion.create_page.side_effect = None
+        with self.assertRaisesRegex(RuntimeError, "read-back"):
+            self.sync()
+        self.assertEqual(self.notion.create_page.call_count, 2)
+        self.assertIn("Unconfirmed: 2", self.logs.getvalue())
+
     def test_no_blind_post_retry(self):
         helper = Mock()
         helper.client.pages.create.side_effect = TimeoutError

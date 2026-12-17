@@ -156,7 +156,18 @@ def insert_to_notion(notion, session, now, dry_run=False):
             print(f"Created: {i}/{len(pending)}")
         time.sleep(0.35)
     print(f"Created: {len(pending)}")
-    return len(pending)
+    # Query by ID again. Allow time for Notion to index the last writes,
+    # without sending a second create request if a record is slow to appear.
+    missing = pending
+    for delay in (1, 5, 15):
+        time.sleep(delay)
+        confirmed = existing_ids(notion, missing)
+        missing = [entry for entry in missing if entry["id"] not in confirmed]
+        if not missing:
+            print(f"Verified in Notion: {len(pending)}")
+            return len(pending)
+    print(f"Unconfirmed: {len(missing)}")
+    raise RuntimeError("Notion read-back incomplete")
 
 
 def main():

@@ -1,8 +1,6 @@
 name: toggl sync
 
 on:
-  push:
-    branches: [fix/restore-toggl-sync]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -20,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       PYTHONDONTWRITEBYTECODE: "1"
-      DRY_RUN: "1"
+      DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
       YEAR: ${{ vars.YEAR }}
       REF: ${{ github.ref }}
       REPOSITORY: ${{ github.repository }}
